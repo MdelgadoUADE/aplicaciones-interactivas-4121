@@ -51,6 +51,18 @@ async function cambiarEstado(req, res, next) {
   }
 }
 
+async function cambiarComentario(req, res, next) {
+  try {
+    const consulta = await consultaService.guardarComentario(
+      req.params.id,
+      req.body.comentario,
+    );
+    res.status(200).json(consulta);
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function eliminar(req, res, next) {
   try {
     await consultaService.eliminar(req.params.id);
@@ -65,5 +77,6 @@ module.exports = {
   listar,
   obtenerPorId,
   cambiarEstado,
+  cambiarComentario,
   eliminar,
 };

@@ -12,8 +12,17 @@ import { useToast } from "../../context/toast-context.js";
 import { useFetch } from "../../hooks/useFetch.js";
 import { usePageTitle } from "../../hooks/usePageTitle.js";
 import { useUrlParams } from "../../hooks/useUrlParams.js";
-import { deleteConsulta, getConsultas, setConsultaEstado } from "../../services/consultas.service.js";
-import { ESTADOS_CONSULTA, etiquetaEstadoConsulta, formatFecha } from "../../utils/consulta.js";
+import {
+  deleteConsulta,
+  getConsultas,
+  setConsultaComentario,
+  setConsultaEstado,
+} from "../../services/consultas.service.js";
+import {
+  ESTADOS_CONSULTA,
+  etiquetaEstadoConsulta,
+  formatFecha,
+} from "../../utils/consulta.js";
 
 const LIMITE = 10;
 
@@ -36,6 +45,7 @@ export default function AdminConsultas() {
   );
 
   const [ocupadoId, setOcupadoId] = useState(null);
+  const [guardandoComentarioId, setGuardandoComentarioId] = useState(null);
   const [seleccionada, setSeleccionada] = useState(null);
   const [aEliminar, setAEliminar] = useState(null);
   const [eliminando, setEliminando] = useState(false);
@@ -48,15 +58,42 @@ export default function AdminConsultas() {
     setOcupadoId(consulta.idConsulta);
     try {
       const actualizada = await setConsultaEstado(consulta.idConsulta, nuevo);
-      toast.exito(`La consulta quedó como ${etiquetaEstadoConsulta(nuevo).toLowerCase()}.`);
+      toast.exito(
+        `La consulta quedó como ${etiquetaEstadoConsulta(nuevo).toLowerCase()}.`,
+      );
       // Si el detalle está abierto sobre esta consulta, se refresca con lo que devolvió el back.
-      setSeleccionada((actual) => (actual?.idConsulta === consulta.idConsulta ? actualizada : actual));
+      setSeleccionada((actual) =>
+        actual?.idConsulta === consulta.idConsulta ? actualizada : actual,
+      );
     } catch (err) {
       toast.error(err.message);
     } finally {
       setOcupadoId(null);
       reload();
       refrescarPendientes();
+    }
+  };
+
+  // Pisa el comentario interno que tenía guardado la consulta.
+  const guardarComentario = async (consulta, comentario) => {
+    setGuardandoComentarioId(consulta.idConsulta);
+    try {
+      const actualizada = await setConsultaComentario(
+        consulta.idConsulta,
+        comentario,
+      );
+      toast.exito("Se guardó el comentario.");
+      // El detalle abierto se refresca con lo que devolvió el back.
+      setSeleccionada((actual) =>
+        actual?.idConsulta === consulta.idConsulta ? actualizada : actual,
+      );
+      return true;
+    } catch (err) {
+      toast.error(err.message);
+      return false;
+    } finally {
+      setGuardandoComentarioId(null);
+      reload();
     }
   };
 
@@ -80,13 +117,19 @@ export default function AdminConsultas() {
     }
   };
 
-  const nombreEstado = ESTADOS_CONSULTA.find((e) => e.value === estado)?.label.toLowerCase();
+  const nombreEstado = ESTADOS_CONSULTA.find(
+    (e) => e.value === estado,
+  )?.label.toLowerCase();
 
   return (
     <section>
       <header className="mb-6">
-        <h1 className="font-editorial text-3xl font-bold text-stone-900">Consultas</h1>
-        <p className="mt-1 text-sm text-brand-muted">Mensajes enviados desde el formulario de contacto del sitio.</p>
+        <h1 className="font-editorial text-3xl font-bold text-stone-900">
+          Consultas
+        </h1>
+        <p className="mt-1 text-sm text-brand-muted">
+          Mensajes enviados desde el formulario de contacto del sitio.
+        </p>
       </header>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -115,17 +158,34 @@ export default function AdminConsultas() {
       </div>
 
       <p className="mb-3 text-sm text-brand-muted" aria-live="polite">
-        {data ? `${data.total} ${data.total === 1 ? "consulta" : "consultas"}` : "\u00A0"}
+        {data
+          ? `${data.total} ${data.total === 1 ? "consulta" : "consultas"}`
+          : "\u00A0"}
       </p>
 
       {loading && !data && <Spinner />}
 
-      {error && <EmptyState tipo="error" titulo="No pudimos cargar las consultas" mensaje={error.message} onRetry={reload} />}
+      {error && (
+        <EmptyState
+          tipo="error"
+          titulo="No pudimos cargar las consultas"
+          mensaje={error.message}
+          onRetry={reload}
+        />
+      )}
 
       {!error && data && consultas.length === 0 && (
         <EmptyState
-          titulo={estado ? `No hay consultas ${nombreEstado}s` : "Todavía no recibiste consultas"}
-          mensaje={estado ? "Probá con otro estado." : "Cuando alguien escriba desde la página de contacto, la vas a ver acá."}
+          titulo={
+            estado
+              ? `No hay consultas ${nombreEstado}s`
+              : "Todavía no recibiste consultas"
+          }
+          mensaje={
+            estado
+              ? "Probá con otro estado."
+              : "Cuando alguien escriba desde la página de contacto, la vas a ver acá."
+          }
         >
           {estado && (
             <Button variant="secondary" onClick={() => setSearchParams({})}>
@@ -136,13 +196,19 @@ export default function AdminConsultas() {
       )}
 
       {!error && consultas.length > 0 && (
-        <div aria-busy={loading} className={`overflow-hidden rounded-xl border border-stone-200 bg-white transition-opacity ${loading ? "opacity-60" : ""}`}>
+        <div
+          aria-busy={loading}
+          className={`overflow-hidden rounded-xl border border-stone-200 bg-white transition-opacity ${loading ? "opacity-60" : ""}`}
+        >
           <ul>
             {consultas.map((c) => {
               const pendiente = c.estado === "pendiente";
               const ocupado = ocupadoId === c.idConsulta;
               return (
-                <li key={c.idConsulta} className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-stone-200 p-4 last:border-b-0">
+                <li
+                  key={c.idConsulta}
+                  className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-stone-200 p-4 last:border-b-0"
+                >
                   <div className="min-w-0 flex-1 basis-64">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <EstadoConsultaBadge estado={c.estado} />
@@ -157,7 +223,9 @@ export default function AdminConsultas() {
                     <p className="mt-1 truncate text-xs text-brand-muted">
                       {c.nombre} · {c.email} · {formatFecha(c.fecha)}
                     </p>
-                    <p className="mt-1 line-clamp-1 text-sm text-stone-600">{c.mensaje}</p>
+                    <p className="mt-1 line-clamp-1 text-sm text-stone-600">
+                      {c.mensaje}
+                    </p>
                   </div>
 
                   <select
@@ -203,7 +271,11 @@ export default function AdminConsultas() {
       )}
 
       {!error && data && (
-        <Pagination page={data.page} totalPages={totalPaginas} onChange={(nueva) => updateParams({ page: nueva > 1 ? nueva : "" })} />
+        <Pagination
+          page={data.page}
+          totalPages={totalPaginas}
+          onChange={(nueva) => updateParams({ page: nueva > 1 ? nueva : "" })}
+        />
       )}
 
       {seleccionada && (
@@ -211,7 +283,11 @@ export default function AdminConsultas() {
           key={seleccionada.idConsulta}
           consulta={seleccionada}
           ocupado={ocupadoId === seleccionada.idConsulta}
+          guardandoComentario={
+            guardandoComentarioId === seleccionada.idConsulta
+          }
           onEstado={cambiarEstado}
+          onComentario={guardarComentario}
           onCerrar={() => setSeleccionada(null)}
         />
       )}
@@ -221,8 +297,9 @@ export default function AdminConsultas() {
         titulo="¿Eliminar esta consulta?"
         mensaje={
           <>
-            Vas a eliminar la consulta <strong>«{aEliminar?.asunto}»</strong> de {aEliminar?.nombre}. Esta acción no se puede
-            deshacer. Si solo querés sacarla de las pendientes, cambiá su estado.
+            Vas a eliminar la consulta <strong>«{aEliminar?.asunto}»</strong> de{" "}
+            {aEliminar?.nombre}. Esta acción no se puede deshacer. Si solo
+            querés sacarla de las pendientes, cambiá su estado.
           </>
         }
         cargando={eliminando}

@@ -7,6 +7,9 @@ export const ESTADOS_CONSULTA = [
 
 export const etiquetaEstadoConsulta = (valor) => ESTADOS_CONSULTA.find((e) => e.value === valor)?.label ?? valor;
 
+// Largo máximo del comentario interno (mismo límite que valida el back).
+export const MAX_COMENTARIO = 2000;
+
 const formatterFecha = new Intl.DateTimeFormat("es-AR", { dateStyle: "medium", timeStyle: "short" });
 
 export function formatFecha(valor) {
