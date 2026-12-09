@@ -10,7 +10,7 @@ export function enviarConsulta(datos) {
 
 // GET /consultas -> { items: [consulta], total, page, limit }
 // params: page, limit, estado (pendiente | leida | respondida)
-// consulta = { idConsulta, nombre, email, telefono, asunto, mensaje, estado, fecha }
+// consulta = { idConsulta, nombre, email, telefono, asunto, mensaje, comentario, estado, fecha }
 export function getConsultas(params, options) {
   return api.get("/consultas", { ...options, params });
 }
@@ -22,6 +22,10 @@ export function getConsulta(id, options) {
 
 // PATCH /consultas/:id/estado -> consulta actualizada
 export const setConsultaEstado = (id, estado) => api.patch(`/consultas/${id}/estado`, { estado });
+
+// PATCH /consultas/:id/comentario -> consulta actualizada
+// Pisa el comentario interno que tenía guardado ("" para borrarlo).
+export const setConsultaComentario = (id, comentario) => api.patch(`/consultas/${id}/comentario`, { comentario });
 
 // DELETE /consultas/:id -> 204
 export const deleteConsulta = (id) => api.delete(`/consultas/${id}`);

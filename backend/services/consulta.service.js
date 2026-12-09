@@ -12,6 +12,7 @@ async function crear({ nombre, email, telefono, asunto, mensaje }) {
     asunto,
     mensaje,
     estado: "pendiente",
+    comentario: "",
   });
 
   try {
@@ -62,6 +63,13 @@ async function cambiarEstado(id, estado) {
   return consulta;
 }
 
+// Pisa el comentario interno que tenía guardada la consulta.
+async function guardarComentario(id, comentario) {
+  const consulta = await obtenerPorId(id);
+  await consulta.update({ comentario });
+  return consulta;
+}
+
 async function eliminar(id) {
   const consulta = await obtenerPorId(id);
   await consulta.destroy();
@@ -72,5 +80,6 @@ module.exports = {
   listar,
   obtenerPorId,
   cambiarEstado,
+  guardarComentario,
   eliminar,
 };

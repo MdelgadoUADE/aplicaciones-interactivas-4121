@@ -53,6 +53,21 @@ const validarCambioEstado = [
     .withMessage("Estado inválido"),
 ];
 
+// El comentario puede quedar vacío (así se borra el que había); sólo se
+// controla el largo, que coincide con el máximo del mensaje.
+const validarComentario = [
+  body("comentario")
+    .exists({ values: "null" })
+    .withMessage("Falta el comentario")
+    .bail()
+    .isString()
+    .withMessage("El comentario debe ser texto")
+    .bail()
+    .trim()
+    .isLength({ max: 2000 })
+    .withMessage("El comentario no puede superar los 2000 caracteres"),
+];
+
 // Público: cualquier visitante puede mandar una consulta
 router.post("/", validarConsulta, manejarValidacion, consultaController.crear);
 
@@ -71,6 +86,14 @@ router.patch(
   validarCambioEstado,
   manejarValidacion,
   consultaController.cambiarEstado,
+);
+router.patch(
+  "/:id/comentario",
+  requireAuth,
+  requireRole("admin"),
+  validarComentario,
+  manejarValidacion,
+  consultaController.cambiarComentario,
 );
 router.delete(
   "/:id",
